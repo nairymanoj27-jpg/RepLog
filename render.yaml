@@ -1,0 +1,34 @@
+# Render Blueprint for the REPLOG API.
+# Create a Neon project first, then apply this Blueprint and supply the
+# DATABASE_URL and CORS_ORIGINS values when Render prompts for them.
+services:
+  - type: web
+    name: replog-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # Keep "lax" while the frontend proxies /api through Vercel. Use "none"
+      # only for direct cross-site browser calls to the Render domain.
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: TIMEZONE
+        value: Asia/Kolkata

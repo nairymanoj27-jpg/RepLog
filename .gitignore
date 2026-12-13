@@ -1,0 +1,39 @@
+# ---- Environment & secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+
+# ---- Python / backend ----
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Node / frontend ----
+node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/.vite/
+*.tsbuildinfo
+
+# ---- Playwright ----
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/.playwright/
+
+# ---- Logs & local artifacts ----
+*.log
+backend-test-output.txt
+e2e-debug.log
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
