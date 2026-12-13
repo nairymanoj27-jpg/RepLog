@@ -422,4 +422,17 @@ cd ..\frontend; npm run test:run; npm run build
 cd ..\e2e; npm test
 ```
 
-The repository is not a Git repository yet; initialize one before publishing. `.gitignore` is in place, and all generated artifacts and secrets are excluded.
+## 10. Deployment and the Alembic URL fix
+
+REPLOG now runs on Vercel (frontend) to Render (API) to Neon (PostgreSQL).
+
+- Neon project `RepLog` (`square-king-37195405`), branch `production`, database `neondb`. Both revisions (`98d4c925e22f`, `5041d6cec6c2`) are applied, and the six muscle groups are seeded by the API lifespan on first boot.
+- `neon init` linked the directory (`.neon`, `neon.ts`, root `package.json`). The TypeScript config is unused by the Python backend and exists only for Neon CLI branch workflows.
+- Render blueprint `render.yaml` deploys `backend`, runs `alembic upgrade head` before Uvicorn, health checks `/health`, and uses the Neon direct URL.
+- `frontend/vercel.json` rewrites `/api/:path*` to `https://replog-api-ihls.onrender.com/api/:path*`, keeping the session cookie first-party.
+
+**Bug found during the first production migration.** `alembic/env.py` read `ALEMBIC_DATABASE_URL` straight from the environment, bypassing the `Settings` validator. A plain Neon `postgresql://` string therefore selected SQLAlchemy's psycopg2 dialect and failed with `ModuleNotFoundError: psycopg2`. The normalization logic now lives in `app.config.normalize_database_url` and is applied to the override as well, so both the app and Alembic accept `postgres://`, `postgresql://` and `postgresql+psycopg://` forms. All 59 backend tests pass after the change.
+
+**Configuration hardening.** `Settings.cors_origin_list` strips whitespace and trailing slashes (a trailing slash never matches a browser `Origin`), and production startup refuses `CORS_ORIGINS=*`, which browsers reject once credentials are enabled.
+
+**Operational notes.** Render's free tier sleeps after 15 minutes; `/health` is database-free by design, so an uptime monitor can keep the container warm while Neon auto-suspends. Regenerating `SECRET_KEY` invalidates all sessions and surfaces as `invalid_token`. Local development still uses the PostgreSQL instance on `127.0.0.1:5433`; only the deployed API reads Neon.

@@ -60,7 +60,16 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        """Configured origins without whitespace or trailing slashes.
+
+        Browsers send the Origin header as scheme://host[:port], so a trailing
+        slash in CORS_ORIGINS silently never matches.
+        """
+        return [
+            origin.strip().rstrip("/")
+            for origin in self.cors_origins.split(",")
+            if origin.strip()
+        ]
 
     @property
     def is_production(self) -> bool:

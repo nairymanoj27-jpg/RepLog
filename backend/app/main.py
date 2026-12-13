@@ -38,6 +38,11 @@ def _validate_production_config() -> None:
         problems.append("COOKIE_SECURE must be true in production")
     if settings.cookie_samesite == "none" and not settings.cookie_secure:
         problems.append("SameSite=None cookies require COOKIE_SECURE=true")
+    if "*" in settings.cors_origin_list:
+        problems.append(
+            "CORS_ORIGINS must list explicit origins; '*' is rejected by browsers "
+            "when credentials are enabled"
+        )
     if problems:
         raise RuntimeError("Unsafe production configuration: " + "; ".join(problems))
 
