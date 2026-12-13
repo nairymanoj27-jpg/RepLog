@@ -5,6 +5,15 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def normalize_database_url(value: str) -> str:
+    """Accept plain postgres:// URLs (Render/Neon) and use psycopg 3."""
+    if value.startswith("postgres://"):
+        return value.replace("postgres://", "postgresql+psycopg://", 1)
+    if value.startswith("postgresql://"):
+        return value.replace("postgresql://", "postgresql+psycopg://", 1)
+    return value
+
+
 class Settings(BaseSettings):
     """Application configuration, loaded from environment variables / .env."""
 
@@ -45,13 +54,9 @@ class Settings(BaseSettings):
 
     @field_validator("database_url", "test_database_url")
     @classmethod
-    def normalize_database_url(cls, value: str) -> str:
+    def _normalize_database_url(cls, value: str) -> str:
         """Accept plain postgres:// URLs (Render/Neon) and use psycopg 3."""
-        if value.startswith("postgres://"):
-            return value.replace("postgres://", "postgresql+psycopg://", 1)
-        if value.startswith("postgresql://"):
-            return value.replace("postgresql://", "postgresql+psycopg://", 1)
-        return value
+        return normalize_database_url(value)
 
     @property
     def cors_origin_list(self) -> list[str]:
